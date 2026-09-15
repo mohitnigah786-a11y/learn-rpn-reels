@@ -1,0 +1,65 @@
+name: Render Reels
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "public/**", "remotion.config.ts", "package.json"]
+  workflow_dispatch:
+    inputs:
+      comps:
+        description: "Compositions to render (space-separated)"
+        default: "ReelA ReelB ReelC"
+      refresh_screens:
+        description: "Re-capture app screenshots first (needs secrets)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+
+concurrency:
+  group: reels
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --legacy-peer-deps
+
+      - name: Optional screenshot refresh (only when secrets configured)
+        if: inputs.refresh_screens
+        env:
+          LEARNRPN_EMAIL: ${{ secrets.LEARNRPN_EMAIL }}
+          LEARNRPN_PASS: ${{ secrets.LEARNRPN_PASS }}
+        run: |
+          npx playwright install chromium --with-deps
+          node scripts/capture-learnrpn.mjs
+          node scripts/capture-states.mjs
+
+      - name: Render compositions
+        run: |
+          for c in ${{ github.event.inputs.comps || 'ReelA ReelB ReelC' }}; do
+            npx remotion render "$c" "reels/$(echo $c | tr 'A-Z' 'a-z').mp4" --concurrency=4
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reels-${{ github.run_number }}
+          path: reels/*.mp4
+          retention-days: 90
+
+      - name: Publish to rolling release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view reels-latest >/dev/null 2>&1 || gh release create reels-latest --title "Latest Reels" --notes "Auto-rendered LearnRPN reels."
+          for f in reels/*.mp4; do gh release upload reels-latest "$f" --clobber; done
