@@ -17,13 +17,13 @@ export const ReelBG: React.FC<{ dark?: boolean }> = ({ dark }) => (
 );
 
 /** Big social caption, bottom-anchored chip with spring-in. */
-export const BigCaption: React.FC<{ text: string; dark?: boolean; duration: number; sub?: string }> = ({ text, dark, duration, sub }) => {
+export const BigCaption: React.FC<{ text: string; dark?: boolean; duration: number; sub?: string; bottom?: number }> = ({ text, dark, duration, sub, bottom = 210 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const inS = spring({ frame, fps, config: { damping: 16, stiffness: 140 } });
   const outT = interpolate(frame, [duration - 8, duration], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, bottom: 120, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, opacity: inS * outT, transform: `translateY(${(1 - inS) * 40}px)`, pointerEvents: "none" }}>
+    <div style={{ position: "absolute", left: 0, right: 0, bottom, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, opacity: inS * outT, transform: `translateY(${(1 - inS) * 40}px)`, pointerEvents: "none" }}>
       <div style={{ background: dark ? "rgba(10,28,23,0.85)" : "rgba(22,69,59,0.92)", color: "#f6f1e7", padding: "18px 40px", borderRadius: 18, fontSize: 42, fontWeight: 700, fontFamily: SANS, letterSpacing: "-0.01em", textAlign: "center", maxWidth: 920, lineHeight: 1.15 }}>
         {text}
       </div>
@@ -32,14 +32,16 @@ export const BigCaption: React.FC<{ text: string; dark?: boolean; duration: numb
   );
 };
 
-/** Small mono kicker above the card. */
+/** Small mono kicker above the card — chipped so it reads over UI. */
 export const Kicker: React.FC<{ text: string; dark?: boolean; top?: number }> = ({ text, dark, top = 210 }) => {
   const frame = useCurrentFrame();
   const t = interpolate(frame, [0, 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <div style={{ position: "absolute", top, left: 0, right: 0, display: "flex", justifyContent: "center", alignItems: "center", gap: 12, opacity: t, pointerEvents: "none" }}>
-      <span style={{ width: 8, height: 8, background: "#c98a2d", display: "inline-block" }} />
-      <span style={{ fontFamily: MONO, fontSize: 22, letterSpacing: "0.22em", textTransform: "uppercase", color: dark ? "#b8cfc2" : "#5b6b60" }}>{text}</span>
+    <div style={{ position: "absolute", top, left: 0, right: 0, display: "flex", justifyContent: "center", opacity: t, pointerEvents: "none" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, background: dark ? "rgba(10,28,23,0.85)" : "rgba(246,241,231,0.92)", padding: "10px 26px", borderRadius: 999, border: `1px solid ${dark ? "#2d4f44" : "#ddd2bc"}` }}>
+        <span style={{ width: 8, height: 8, background: "#c98a2d", display: "inline-block" }} />
+        <span style={{ fontFamily: MONO, fontSize: 22, letterSpacing: "0.22em", textTransform: "uppercase", color: dark ? "#b8cfc2" : "#3f5246" }}>{text}</span>
+      </div>
     </div>
   );
 };
